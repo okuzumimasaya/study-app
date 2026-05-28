@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>study 集中</title>
+
+    <link rel="manifest" href="data:application/json;charset=utf-8,%7B%22name%22%3A%22study%20%E9%9B%86%E4%B8%AD%22%2C%22short_name%22%3A%22study%20%E9%9B%86%E4%B8%AD%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23ffffff%22%2C%22theme_color%22%3A%22%2381c784%22%2C%22icons%22%3A%5B%7B%22src%22%3A%22icon.png%22%2C%22sizes%22%3A%22512x512%22%2C%22type%22%3A%22image%22%7D%5D%7D">
+
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --light-green: #e8f5e9;
+            --main-green: #81c784;
+            --dark-green: #2e7d32;
+            --deep-forest: #1b5e20;
+            --text-color: #333;
+            --bg-color: #f9fbf9;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+        }
+
+        body {
+            display: flex;
+            height: 100vh;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            overflow: hidden;
+        }
+
+        /* 左側サイドバー（PC時のデフォルト） */
+        .sidebar {
+            width: 100px;
+            background-color: var(--dark-green);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 40px;
+            gap: 25px;
+            box-shadow: 2px 0 5px rgba(0,0,0,0.1);
+            z-index: 10;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: var(--light-green);
+            cursor: pointer;
+            width: 100%;
+            padding: 15px 0;
+            transition: all 0.2s;
+            text-decoration: none;
+            font-size: 11px;
+            gap: 5px;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            color: #fff;
+            background-color: var(--deep-forest);
+        }
+
+        .nav-item .material-icons {
+            font-size: 32px;
+        }
+
+        /* メインエリア */
+        .main-content {
+            flex: 1;
+            height: 100%;
+            position: relative;
+        }
+
+        .page {
+            display: none;
+            padding: 40px;
+            height: 100%;
+            width: 100%;
+            overflow-y: auto;
+        }
+
+        /* 初期表示：学習記録モード */
+        .page.active {
+            display: block;
+        }
+
+        /* 集中モード：背景に森林の写真を適用 */
+        #focus-page {
+            background: linear-gradient(rgba(27, 94, 32, 0.65), rgba(27, 94, 32, 0.65)), 
+                        url('https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&q=80&w=1200') no-repeat center center;
+            background-size: cover;
+            color: white;
+        }
+
+        h2 {
+            margin-bottom: 20px;
+            font-size: 24px;
+            border-bottom: 2px solid var(--main-green);
+            padding-bottom: 10px;
+        }
+
+        #focus-page h2 {
+            border-bottom-color: var(--light-green);
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            color: var(--text-color);
+        }
+
+        /* 集中モードレイアウト */
+        .focus-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 80%;
+            gap: 20px;
+        }
+
+        .timer-display {
+            font-size: 90px;
+            font-weight: bold;
+            font-family: monospace;
+            text-shadow: 0 2px 8px rgba(0,0,0,0.4);
+        }
+
+        .focus-controls {
+            background: rgba(255, 255, 255, 0.2);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            padding: 25px;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        select, input[type="number"], input[type="text"] {
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #ccc;
+            font-size: 16px;
+            width: 100%;
+        }
+
+        /* ボタン関係 */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 12px 15px;
+            border: none;
+            border-radius: 25px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+            text-align: center;
+        }
+
+        .btn-start {
+            background-color: white;
+            color: var(--deep-forest);
+        }
+        .btn-start:hover { background-color: var(--light-green); }
+         
+        .btn-pause {
+            background-color: #ffa726;
+            color: white;
+        }
+        .btn-pause:hover { background-color: #f57c00; }
+
+        .btn-reset {
+            background-color: #e57373;
+            color: white;
+        }
+        .btn-reset:hover { background-color: #d32f2f; }
+
+        /* 学習記録モードレイアウト */
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            height: calc(100% - 60px);
+        }
+
+        .chart-card {
+            display: flex;
+            flex-direction: column;
+            min-height: 320px;
+        }
+
+        .chart-container {
+            flex: 1;
+            position: relative;
+        }
+
+        /* 学習タスクモードレイアウト */
+        .task-input-area {
+            display: grid;
+            grid-template-columns: 150px 1fr auto;
+            gap: 10px;
+        }
+
+        .btn-add {
+            background-color: var(--dark-green);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 0 25px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .btn-add:hover { background-color: var(--deep-forest); }
+
+        .task-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .task-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            background: white;
+            border-left: 6px solid var(--main-green);
+            border-radius: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .task-info {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .task-badge {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+        }
+
+        /* 教科別のカラーラベル */
+        .bg-kokugo { background-color: #e57373; }
+        .bg-sugaku { background-color: #64b5f6; }
+        .bg-shakai { background-color: #81c784; }
+        .bg-rika { background-color: #ffd54f; color: #333 !important; }
+        .bg-eigo { background-color: #ba68c8; }
+
+        .btn-complete {
+            background-color: var(--light-green);
+            color: var(--dark-green);
+            border: 1px solid var(--main-green);
+            padding: 6px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .btn-complete:hover {
+            background-color: var(--dark-green);
+            color: white;
+        }
+
+        /* 📱 スマホ対応（画面幅が850px以下のとき自動適用） */
+        @media (max-width: 850px) {
+            body {
+                flex-direction: column; /* 縦並びにしてツールバーを下にする準備 */
+            }
+
+            /* 左サイドバーを下部ツールバーに変身させる */
+            .sidebar {
+                width: 100%;
+                height: 70px;
+                flex-direction: row; /* 横並びにする */
+                padding-top: 0;
+                gap: 0;
+                position: fixed;
+                bottom: 0; /* 画面の一番下に固定 */
+                left: 0;
+                box-shadow: 0 -2px 5px rgba(0,0,0,0.1);
+            }
+
+            .nav-item {
+                flex: 1; /* 3つのボタンを均等な幅にする */
+                height: 100%;
+                justify-content: center;
+                padding: 0;
+            }
+
+            .nav-item .material-icons {
+                font-size: 26px; /* スマホ用にアイコンを少し小さく */
+            }
+
+            /* メインエリアがツールバーに被らないように下に余白を作る */
+            .main-content {
+                height: calc(100vh - 70px);
+                width: 100%;
+            }
+
+            .page {
+                padding: 20px; /* スマホ用に余白を少し狭く */
+            }
+
+            /* グラフを縦並びにする */
+            .charts-grid { 
+                grid-template-columns: 1fr; 
+            }
+
+            /* タスク入力エリアを縦並びにする（スマホで潰れないように） */
+            .task-input-area {
+                grid-template-columns: 1fr;
+            }
+            .btn-add {
+                padding: 12px 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sidebar">
+        <div class="nav-item active" onclick="switchPage('record-page', this)">
+            <span class="material-icons">bar_chart</span>
+            学習記録
+        </div>
+        <div class="nav-item" onclick="switchPage('focus-page', this)">
+            <span class="material-icons">timer</span>
+            集中モード
+        </div>
+        <div class="nav-item" onclick="switchPage('task-page', this)">
+            <span class="material-icons">assignment</span>
+            学習タスク
+        </div>
+    </div>
+
+    <div class="main-content">
+
+        <div id="record-page" class="page active">
+            <h2>学習記録モード</h2>
+            <div class="charts-grid">
+                <div class="card chart-card">
+                    <h3>一週間の勉強時間 (分)</h3>
+                    <div class="chart-container">
+                        <canvas id="barChart"></canvas>
+                    </div>
+                </div>
+                <div class="card chart-card">
+                    <h3>教科別の割合</h3>
+                    <div class="chart-container">
+                        <canvas id="pieChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="focus-page" class="page">
+            <h2>集中モード</h2>
+            <div class="focus-container">
+                <div class="timer-display" id="timer-display">25:00</div>
+                 
+                <div class="focus-controls">
+                    <div class="control-group" id="input-time-group">
+                        <label>1. タイマー時間をセット（分）</label>
+                        <input type="number" id="timer-input" value="25" min="1" max="180">
+                    </div>
+                    <div class="control-group" id="input-subject-group">
+                        <label>2. 教科を選択</label>
+                        <select id="subject-select">
+                            <option value="国語">国語</option>
+                            <option value="数学">数学</option>
+                            <option value="社会">社会</option>
+                            <option value="理科">理科</option>
+                            <option value="英語">英語</option>
+                        </select>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-start" id="start-btn" onclick="startTimer()">開始</button>
+                        <button class="btn btn-pause" id="pause-btn" onclick="pauseTimer()" style="display: none;">一時停止</button>
+                        <button class="btn btn-reset" id="reset-btn" onclick="resetTimer()" style="display: none;">リセット</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="task-page" class="page">
+            <h2>学習タスクモード</h2>
+            <div class="card">
+                <h3>今日のタスクを追加</h3>
+                <div class="task-input-area">
+                    <select id="task-subject">
+                        <option value="国語">国語</option>
+                        <option value="数学">数学</option>
+                        <option value="社会">社会</option>
+                        <option value="理科">理科</option>
+                        <option value="英語">英語</option>
+                    </select>
+                    <input type="text" id="task-content" placeholder="具体的な内容を入力してください（例：単語帳 P.20-25）">
+                    <button class="btn-add" onclick="addTask()">追加</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>タスク一覧</h3>
+                <ul class="task-list" id="task-list-data">
+                </ul>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- ★【PWA設定】サービスワーカーを別ファイルなしでインライン登録する仕組み ---
+        if ('serviceWorker' in navigator) {
+            const swCode = `
+                self.addEventListener('install', (e) => self.skipWaiting());
+                self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
+                self.addEventListener('fetch', (e) => {
+                    // インストール条件を満たすための空のフェッチイベント
+                });
+            `;
+            const blob = new Blob([swCode], { type: 'application/javascript' });
+            const swUrl = URL.createObjectURL(blob);
+            navigator.serviceWorker.register(swUrl, { scope: './' })
+                .then(() => console.log('PWA準備完了！'))
+                .catch(err => console.log('PWA登録エラー:', err));
+        }
+
+        // --- データの初期状態と保存 ---
+        let studyData = {
+            weeklySeconds: [0, 0, 0, 0, 0, 0, 0], // 月〜日
+            subjectSeconds: { "国語": 0, "数学": 0, "社会": 0, "理科": 0, "英語": 0 },
+            tasks: []
+        };
+
+        const subjectClassMap = {
+            "国語": "bg-kokugo", "数学": "bg-sugaku", "社会": "bg-shakai", "理科": "bg-rika", "英語": "bg-eigo"
+        };
+
+        if (localStorage.getItem('studyShuchuData_v3')) {
+            studyData = JSON.parse(localStorage.getItem('studyShuchuData_v3'));
+        }
+
+        let barChart, pieChart;
+
+        // ページ切り替え
+        function switchPage(pageId, element) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+            document.getElementById(pageId).classList.add('active');
+            element.classList.add('active');
+            if (pageId === 'record-page') updateCharts();
+        }
+
+        // --- 集中モード（タイマー機能・改造版） ---
+        let timerInterval = null;
+        let isPaused = false;
+        let totalSeconds = 0;
+        let elapsedSeconds = 0;
+        let currentSubject = "";
+
+        function startTimer() {
+            const startBtn = document.getElementById('start-btn');
+            const pauseBtn = document.getElementById('pause-btn');
+            const resetBtn = document.getElementById('reset-btn');
+
+            if (!timerInterval) {
+                if (!isPaused) {
+                    const minutesInput = document.getElementById('timer-input').value;
+                    currentSubject = document.getElementById('subject-select').value;
+                    totalSeconds = parseInt(minutesInput) * 60;
+                    elapsedSeconds = 0;
+
+                    if (isNaN(totalSeconds) || totalSeconds <= 0) {
+                        alert("時間を正しく入力してください。");
+                        return;
+                    }
+                }
+
+                isPaused = false;
+                
+                document.getElementById('input-time-group').style.pointerEvents = "none";
+                document.getElementById('input-time-group').style.opacity = "0.5";
+                document.getElementById('input-subject-group').style.pointerEvents = "none";
+                document.getElementById('input-subject-group').style.opacity = "0.5";
+
+                startBtn.style.display = "none";
+                pauseBtn.style.display = "inline-block";
+                resetBtn.style.display = "inline-block";
+
+                updateTimerDisplay();
+
+                timerInterval = setInterval(() => {
+                    totalSeconds--;
+                    elapsedSeconds++;
+
+                    if (elapsedSeconds % 60 === 0) {
+                        saveProgress(60, currentSubject);
+                    }
+
+                    updateTimerDisplay();
+
+                    if (totalSeconds <= 0) {
+                        completeTimer();
+                    }
+                }, 1000);
+            }
+        }
+
+        function pauseTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            isPaused = true;
+
+            const remainder = elapsedSeconds % 60;
+            if (remainder > 0) {
+                saveProgress(remainder, currentSubject);
+                elapsedSeconds = 0;
+            }
+
+            document.getElementById('start-btn').style.display = "inline-block";
+            document.getElementById('start-btn').textContent = "再開";
+            document.getElementById('pause-btn').style.display = "none";
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            isPaused = false;
+
+            const remainder = elapsedSeconds % 60;
+            if (remainder > 0) {
+                saveProgress(remainder, currentSubject);
+            }
+
+            document.getElementById('input-time-group').style.pointerEvents = "auto";
+            document.getElementById('input-time-group').style.opacity = "1";
+            document.getElementById('input-subject-group').style.pointerEvents = "auto";
+            document.getElementById('input-subject-group').style.opacity = "1";
+
+            const startBtn = document.getElementById('start-btn');
+            startBtn.style.display = "inline-block";
+            startBtn.textContent = "開始";
+            document.getElementById('pause-btn').style.display = "none";
+            document.getElementById('reset-btn').style.display = "none";
+
+            const inputMinutes = document.getElementById('timer-input').value;
+            document.getElementById('timer-display').textContent = `${String(inputMinutes).padStart(2, '0')}:00`;
+            
+            updateCharts();
+        }
+
+        function completeTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            isPaused = false;
+
+            const remainder = elapsedSeconds % 60;
+            if (remainder > 0) {
+                saveProgress(remainder, currentSubject);
+            }
+
+            document.getElementById('input-time-group').style.pointerEvents = "auto";
+            document.getElementById('input-time-group').style.opacity = "1";
+            document.getElementById('input-subject-group').style.pointerEvents = "auto";
+            document.getElementById('input-subject-group').style.opacity = "1";
+
+            const startBtn = document.getElementById('start-btn');
+            startBtn.style.display = "inline-block";
+            startBtn.textContent = "開始";
+            document.getElementById('pause-btn').style.display = "none";
+            document.getElementById('reset-btn').style.display = "none";
+
+            const inputMinutes = document.getElementById('timer-input').value;
+            document.getElementById('timer-display').textContent = `${String(inputMinutes).padStart(2, '0')}:00`;
+
+            alert(`お疲れ様！${currentSubject}の学習時間を記録しました！`);
+            updateCharts();
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(totalSeconds / 60);
+            const s = totalSeconds % 60;
+            document.getElementById('timer-display').textContent = 
+                `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+        }
+
+        function saveProgress(seconds, subject) {
+            let day = new Date().getDay() - 1; 
+            if (day < 0) day = 6; 
+            
+            studyData.weeklySeconds[day] += seconds;
+            studyData.subjectSeconds[subject] += seconds;
+            
+            localStorage.setItem('studyShuchuData_v3', JSON.stringify(studyData));
+        }
+
+        // --- ③ 学習タスクモード ---
+        function renderTasks() {
+            const listElement = document.getElementById('task-list-data');
+            listElement.innerHTML = "";
+
+            studyData.tasks.forEach((task, index) => {
+                const li = document.createElement('li');
+                li.className = "task-item";
+                const badgeColor = subjectClassMap[task.subject] || "bg-kokugo";
+
+                li.innerHTML = `
+                    <div class="task-info">
+                        <span class="task-badge ${badgeColor}">${task.subject}</span>
+                        <span>${escapeHtml(task.content)}</span>
+                    </div>
+                    <button class="btn-complete" onclick="completeTask(${index})">完了</button>
+                `;
+                listElement.appendChild(li);
+            });
+        }
+
+        function addTask() {
+            const subject = document.getElementById('task-subject').value;
+            const content = document.getElementById('task-content').value.trim();
+
+            if (!content) return;
+
+            studyData.tasks.push({ subject: subject, content: content });
+            document.getElementById('task-content').value = "";
+            
+            localStorage.setItem('studyShuchuData_v3', JSON.stringify(studyData));
+            renderTasks();
+        }
+
+        function completeTask(index) {
+            studyData.tasks.splice(index, 1);
+            localStorage.setItem('studyShuchuData_v3', JSON.stringify(studyData));
+            renderTasks();
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        // --- ② 学習記録モード（グラフ描画） ---
+        function updateCharts() {
+            const minutesData = studyData.weeklySeconds.map(sec => Math.round(sec / 60 * 10) / 10);
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            
+            if (barChart) barChart.destroy();
+            barChart = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: ['月', '火', '水', '木', '金', '土', '日'],
+                    datasets: [{
+                        label: '勉強時間 (分)',
+                        data: minutesData,
+                        backgroundColor: '#81c784',
+                        borderColor: '#2e7d32',
+                        borderWidth: 1,
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            const subjects = ["国語", "数学", "社会", "理科", "英語"];
+            const pieData = subjects.map(sub => Math.round((studyData.subjectSeconds[sub] || 0) / 60));
+            const ctxPie = document.getElementById('pieChart').getContext('2d');
+            
+            if (pieChart) pieChart.destroy();
+            pieChart = new Chart(ctxPie, {
+                type: 'pie',
+                data: {
+                    labels: subjects,
+                    datasets: [{
+                        data: pieData,
+                        backgroundColor: ['#e57373', '#64b5f6', '#81c784', '#ffd54f', '#ba68c8']
+                    }]
+                },
+                options: { responsive: true, maintainAspectRatio: false }
+            });
+        }
+
+        window.onload = function() {
+            renderTasks();
+            updateCharts();
+        };
+    </script>
+</body>
+</html>
